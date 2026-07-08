@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Structubuddy - Beheerportaal</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#87CEEB">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Structubuddy">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+    <script src='https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/nl.global.min.js'></script>
+
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; display: flex; flex-direction: column; height: 100vh; color: #1e293b; overflow: hidden; }
+        
+        /* INLOG SCHERM CSS */
+        #login-scherm { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f1f5f9; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        .login-box h1 { margin-top: 0; color: #2b6cb0; font-size: 1.8rem; margin-bottom: 20px; }
+        .login-fout { color: #ef4444; font-size: 0.85rem; margin-bottom: 15px; display: none; }
+        
+        /* BEWONERS OVERZICHT SCHERM CSS */
+        #bewoners-scherm { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f1f5f9; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 1500; }
+        .bewoners-header { margin-bottom: 30px; text-align: center; }
+        .bewoners-grid { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; max-width: 900px; overflow-y: auto; padding: 20px; }
+        .bewoner-kaart { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); cursor: pointer; text-align: center; width: 150px; border: 2px solid transparent; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .bewoner-kaart:hover { border-color: #3b82f6; transform: translateY(-5px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        .bewoner-icoon { font-size: 3rem; margin-bottom: 15px; }
+        .voeg-bewoner-toe { background: #eff6ff; border: 2px dashed #93c5fd; }
+        .voeg-bewoner-toe:hover { background: #dbeafe; border-color: #3b82f6; }
+
+        .top-nav { background: #ffffff; border-bottom: 2px solid #e2e8f0; padding: 0 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); z-index: 10; flex-shrink: 0; }
+        .logo { font-size: 1.5rem; font-weight: 800; color: #2b6cb0; display: flex; align-items: center; gap: 10px; }
+        .tab-menu { display: flex; gap: 10px; flex: 1; margin-left: 40px; }
+        .tab-btn { background: none; border: none; padding: 20px 20px; font-size: 1rem; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
+        .tab-btn:hover { color: #2b6cb0; }
+        .tab-btn.active { color: #2b6cb0; border-bottom: 3px solid #2b6cb0; }
+        .logout-btn { background: transparent; border: 2px solid #e2e8f0; padding: 8px 15px; border-radius: 8px; font-weight: bold; color: #64748b; cursor: pointer; transition: 0.2s; }
+        .logout-btn:hover { background: #f1f5f9; color: #ef4444; border-color: #ef4444; }
+
+        .tab-content { display: none; flex: 1; overflow-y: auto; padding: 30px; }
+        .tab-content.active { display: flex; flex-direction: column; }
+
+        .card { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; flex-shrink: 0; }
+        .card h2 { margin-top: 0; font-size: 1.2rem; color: #334155; margin-bottom: 15px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        
+        input[type="text"], input[type="password"], input[type="number"], input[type="file"], select { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 0.95rem; background: #f8fafc; transition: border-color 0.2s; }
+        input:focus, select:focus { outline: none; border-color: #2b6cb0; background: white; }
+        
+        button { background-color: #4a90e2; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background-color 0.2s; font-size: 0.95rem; }
+        button:hover { background-color: #357abd; }
+        .btn-warning { background-color: #f59e0b; } .btn-warning:hover { background-color: #d97706; }
+        .btn-danger { background-color: #ef4444; } .btn-danger:hover { background-color: #dc2626; }
+        .btn-outline { background-color: transparent; border: 2px solid #cbd5e1; color: #475569; } .btn-outline:hover { background-color: #f1f5f9; }
+
+        .status-widget { display: flex; align-items: center; gap: 20px; background: #eff6ff; padding: 20px; border-radius: 12px; border-left: 5px solid #3b82f6; }
+        .status-widget img { width: 80px; height: 80px; object-fit: contain; border-radius: 10px; background: white; padding: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .status-tekst h3 { margin: 0 0 5px 0; color: #1e3a8a; }
+        .status-tekst p { margin: 0; color: #60a5fa; font-weight: bold; }
+
+        .layout-2-kolommen { display: flex; gap: 30px; }
+        .kolom-sm { flex: 1; max-width: 400px; }
+        .kolom-lg { flex: 2; }
+        
+        .picto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; }
+        .picto-kaart { background: linear-gradient(145deg, #ffffff, #f8fafc); border: none; border-radius: 16px; padding: 15px 10px; text-align: center; box-shadow: 5px 5px 15px rgba(0,0,0,0.05), -5px -5px 15px rgba(255,255,255,0.8); position: relative; transition: transform 0.2s, box-shadow 0.2s; }
+        .picto-kaart:hover { transform: translateY(-5px); box-shadow: 8px 8px 20px rgba(0,0,0,0.08), -8px -8px 20px rgba(255,255,255,0.9); }
+        .picto-kaart img { width: 65px; height: 65px; object-fit: contain; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); }
+        .picto-kaart span { display: block; font-size: 0.85rem; font-weight: bold; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        
+        .verwijder-picto { position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; border: 2px solid white; z-index: 2; }
+        .bewerk-picto { position: absolute; top: -5px; left: -5px; background: #f59e0b; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; border: 2px solid white; z-index: 2; }
+
+        .agenda-wrapper { display: flex; gap: 20px; height: 100%; flex: 1; min-height: 0; }
+        .agenda-sidebar { width: 280px; background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; min-height: 0; }
+        #agenda-bibliotheek-lijst { overflow-y: auto; flex: 1; padding-right: 5px; }
+        .agenda-main { flex: 1; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        #calendar { flex: 1; min-height: 0; }
+        
+        .tegel { display: flex; align-items: center; background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; cursor: grab; transition: transform 0.1s; flex-shrink: 0; }
+        .tegel:hover { transform: translateX(5px); background: #eff6ff; border-color: #bfdbfe; }
+        .tegel img { width: 35px; height: 35px; object-fit: contain; border-radius: 6px; background: white; padding: 3px; margin-right: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .tegel span { font-weight: 600; color: #334155; font-size: 0.9rem; }
+        
+        .fc-event { border-radius: 6px; border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; transition: opacity 0.2s; }
+        .event-content-wrapper { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px; text-align: center; }
+        .actie-icoon { position: absolute; top: 2px; width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: white; cursor: pointer; z-index: 5; opacity: 0; transition: opacity 0.2s; }
+        .fc-event:hover .actie-icoon { opacity: 1; }
+        .bewerk-icoon { left: 2px; background: rgba(245, 158, 11, 0.9); }
+        .verwijder-icoon { right: 2px; background: rgba(239, 68, 68, 0.9); }
+        .hidden-event { display: none !important; }
+
+        .checkbox-container { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; cursor: pointer; }
+        .tijd-instellingen-blok { display: flex; gap: 15px; }
+        .tijd-instellingen-blok > div { flex: 1; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; width: 450px; max-width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.2); position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-sluiten { position: absolute; top: 15px; right: 15px; cursor: pointer; font-size: 1.5rem; color: #94a3b8; font-weight: bold; }
+        .modal-knoppen { display: flex; gap: 10px; margin-top: 20px; flex-direction: column; }
+
+        @media (max-width: 900px) {
+            .top-nav { flex-direction: column; padding: 15px; gap: 10px; position: relative; }
+            .tab-menu { margin-left: 0; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; }
+            .logout-btn { position: absolute; top: 15px; right: 15px; padding: 5px 10px; font-size: 0.8rem; }
+            .layout-2-kolommen { flex-direction: column; gap: 20px; }
+            .kolom-sm { max-width: 100%; }
+            .agenda-wrapper { flex-direction: column; height: auto; }
+            .agenda-sidebar { width: 100%; max-height: 250px; margin-bottom: 10px; }
+            .agenda-main { height: 650px; }
+            .fc-event .actie-icoon { opacity: 1 !important; width: 28px; height: 28px; font-size: 16px; }
+        }
+        @media (hover: none) {
+            .fc-event .actie-icoon { opacity: 1 !important; width: 32px !important; height: 32px !important; font-size: 18px !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-scherm">
+        <div class="login-box">
+            <h1>Structubuddy</h1>
+            <p style="color: #64748b; margin-top: -15px; margin-bottom: 25px; font-size: 0.9rem;">Beheerportaal Inloggen</p>
+            <div id="login-error" class="login-fout">Ongeldige inloggegevens. Probeer het opnieuw.</div>
+            <input type="text" id="login-email" placeholder="E-mailadres">
+            <input type="password" id="login-wachtwoord" placeholder="Wachtwoord" onkeypress="if(event.key === 'Enter') inloggen()">
+            <button onclick="inloggen()" style="width: 100%;">Inloggen</button>
+        </div>
+    </div>
+
+    <div id="bewoners-scherm">
+        <div class="bewoners-header">
+            <h1 style="color: #2b6cb0; margin-bottom: 5px; font-size: 2.2rem;">Kies een bewoner</h1>
+            <p style="color: #64748b; margin-top: 0; font-size: 1.1rem;">Voor wie wil je de structuur beheren?</p>
+        </div>
+        <div class="bewoners-grid" id="bewoners-lijst"></div>
+        <button class="btn-outline" style="margin-top: 40px;" onclick="uitloggen()">Uitloggen</button>
+    </div>
+
+    <div class="top-nav">
+        <div class="logo">Structubuddy Beheer</div>
+        <div class="tab-menu">
+            <button class="tab-btn active" onclick="openTab('tab-dashboard')">Dashboard</button>
+            <button class="tab-btn" onclick="openTab('tab-bibliotheek')">Activiteiten Maken</button>
+            <button class="tab-btn" onclick="openTab('tab-agenda')">Agenda & Planning</button>
+            <button class="tab-btn" onclick="openTab('tab-instellingen')">Instellingen</button>
+            <button class="tab-btn" onclick="terugNaarBewoners()" style="color: #f59e0b;">👥 Wissel Bewoner</button>
+        </div>
+        <button class="logout-btn" onclick="uitloggen()">Uitloggen</button>
+    </div>
+
+    <div id="tab-dashboard" class="tab-content active">
+        <div class="card">
+            <h2>Huidige Status op de Tablet</h2>
+            <div class="status-widget" id="huidige-status-widget">
+                <img src="https://cdn-icons-png.flaticon.com/512/3094/3094838.png" id="dash-picto">
+                <div class="status-tekst">
+                    <h3 id="dash-titel">Laden...</h3>
+                    <p id="dash-tijd">Wordt berekend...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="border-left: 5px solid #f59e0b;">
+            <h2>Intercom: Direct iets zeggen</h2>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="direct-tekst" placeholder="Bijv: De taxi staat voor de deur..." style="margin-bottom: 0;">
+                <button id="direct-btn" class="btn-warning" style="white-space: nowrap;">Nu uitspreken</button>
+            </div>
+        </div>
+
+        <div class="card" style="border-left: 5px solid #10b981; margin-top: 20px;">
+            <h2>Vraag stellen (Ja/Nee)</h2>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="vraag-input" placeholder="Bijv: Wil je na het eten even wandelen?" style="margin-bottom: 0;">
+                <button onclick="stuurVraag()" style="background-color: #10b981; white-space: nowrap;">Stel Vraag</button>
+            </div>
+            <div id="antwoord-status" style="margin-top: 15px; padding: 10px; background: #f8fafc; border-radius: 8px; font-weight: bold; color: #64748b; border: 1px dashed #cbd5e1;">
+                Geen actieve vraag.
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-bibliotheek" class="tab-content">
+        <div class="layout-2-kolommen">
+            <div class="kolom-sm">
+                <div class="card">
+                    <h2>Nieuwe Activiteit Maken</h2>
+                    <label>Titel van de activiteit (of Optie 1)</label>
+                    <input type="text" id="nieuw-titel" placeholder="Bijv. Tv kijken">
+                    
+                    <label>Afbeelding / Pictogram (Optie 1)</label>
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <input type="file" id="eigen-bestand-upload" accept="image/png, image/jpeg, image/jpg" style="margin-bottom: 0;">
+                        <button type="button" onclick="genereerAIPicto(1, event)" style="background-color: #7c3aed; white-space: nowrap;">✨ AI Picto</button>
+                    </div>
+                    <div id="ai-preview-1" style="display: none; margin-bottom: 15px; text-align: center; background: white; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <span style="font-size: 0.8rem; color: #64748b; display: block; margin-bottom: 5px;">AI Voorstel:</span>
+                        <img id="preview-img-1" src="" style="width: 80px; height: 80px; object-fit: contain; border-radius: 8px;">
+                    </div>
+
+                    <label>Wat zegt de stem als dit begint?</label>
+                    <input type="text" id="nieuw-spraak" placeholder="Bijv. Tijd voor televisie">
+                    
+                    <label class="checkbox-container" style="margin-top: 15px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px dashed #cbd5e1;">
+                        <input type="checkbox" id="nieuw-is-keuze" onchange="document.getElementById('keuze2-blok').style.display = this.checked ? 'block' : 'none'"> 
+                        <b>Maak hier een Keuzemoment van (2 opties)</b>
+                    </label>
+                    
+                    <div id="keuze2-blok" style="display: none; background: #eff6ff; padding: 15px; border-radius: 8px; border: 2px solid #3b82f6; margin-bottom: 15px; margin-top: 10px;">
+                        <h4 style="margin-top:0; color: #1e3a8a;">Optie 2 invullen</h4>
+                        <label>Titel optie 2</label>
+                        <input type="text" id="nieuw-titel2" placeholder="Bijv. Radio luisteren">
+                        
+                        <label>Afbeelding / Pictogram optie 2</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <input type="file" id="eigen-bestand-upload2" accept="image/png, image/jpeg, image/jpg" style="margin-bottom: 0;">
+                            <button type="button" onclick="genereerAIPicto(2, event)" style="background-color: #7c3aed; white-space: nowrap;">✨ AI Picto</button>
+                        </div>
+                        <div id="ai-preview-2" style="display: none; margin-bottom: 15px; text-align: center; background: white; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <span style="font-size: 0.8rem; color: #64748b; display: block; margin-bottom: 5px;">AI Voorstel:</span>
+                            <img id="preview-img-2" src="" style="width: 80px; height: 80px; object-fit: contain; border-radius: 8px;">
+                        </div>
+
+                        <label>Wat zegt de stem bij optie 2?</label>
+                        <input type="text" id="nieuw-spraak2" placeholder="Bijv. Je hebt gekozen voor de radio">
+                    </div>
+
+                    <div class="tijd-instellingen-blok">
+                        <div>
+                            <label style="font-size: 0.8rem; font-weight: bold; color: #64748b;">Waarschuw vooraf</label>
+                            <input type="number" id="nieuw-aankondiging" placeholder="Min (0 = uit)" min="0" value="0">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; font-weight: bold; color: #64748b;">Reminder tijdens</label>
+                            <input type="number" id="nieuw-reminder" placeholder="Min (0 = uit)" min="0" value="0">
+                        </div>
+                    </div>
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="nieuw-groet"> Voeg automatische begroeting & tijd toe
+                    </label>
+                    <button id="voeg-toe-btn" style="width: 100%; margin-top: 10px;">Opslaan in Bibliotheek</button>
+                </div>
+            </div>
+            <div class="kolom-lg">
+                <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+                    <h2>Jouw Bibliotheek</h2>
+                    <div class="picto-grid" id="bibliotheek-grid" style="overflow-y: auto; flex: 1; padding-right: 5px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-agenda" class="tab-content" style="padding-bottom: 20px;">
+        <div class="agenda-wrapper">
+            <div class="agenda-sidebar">
+                <h3 style="margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">Sleep naar planning</h3>
+                <div id="agenda-bibliotheek-lijst"></div>
+            </div>
+            <div class="agenda-main">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-instellingen" class="tab-content">
+        <div class="card" style="max-width: 600px;">
+            <h2>Algemene Instellingen</h2>
+            
+            <label style="font-weight: bold; color: #334155;">Roepnaam van de Bewoner</label>
+            <input type="text" id="client-naam" placeholder="Bijv. Peter" style="margin-bottom: 15px;">
+            
+            <label style="font-weight: bold; color: #334155;">Welke stem moet de tablet gebruiken?</label>
+            <select id="stem-keuze" onchange="testStem()">
+                <option value="0">Stem 1 (Standaard)</option>
+                <option value="1">Stem 2 (Alternatief)</option>
+                <option value="2">Stem 3 (Alternatief)</option>
+                <option value="3">Stem 4 (Alternatief)</option>
+            </select>
+            
+            <button id="save-algemeen-btn" style="width: 100%; margin-bottom: 25px;">Instellingen Opslaan</button>
+            
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
+            </div>
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
+            <h3 style="color: #ef4444; margin-top: 0;">Noodknop / Prikkelreductie</h3>
+            <label class="checkbox-container" style="background: #fef2f2; padding: 15px; border-radius: 8px; border: 1px solid #fca5a5;">
+                <input type="checkbox" id="noodknop-toggle" style="width: 20px; height: 20px;"> 
+                <span style="font-weight: bold; color: #b91c1c;">Rustmodus Activeren (Verberg alles op de tablet)</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="agenda-edit-modal">
+        <div class="modal-content">
+            <div class="modal-sluiten" onclick="sluitModals()">&times;</div>
+            <h2>Activiteit bewerken</h2>
+            <input type="hidden" id="edit-agenda-id"><input type="hidden" id="edit-agenda-picto"><input type="hidden" id="hidden-start-time"><input type="hidden" id="hidden-end-time"><input type="hidden" id="hidden-start-iso"><input type="hidden" id="hidden-end-iso">
+            <label>Titel</label><input type="text" id="edit-agenda-titel">
+            <label>Spraak tekst</label><input type="text" id="edit-agenda-spraak">
+            <div class="tijd-instellingen-blok">
+                <div><label>Waarschuw vooraf</label><input type="number" id="edit-agenda-aankondiging"></div>
+                <div><label>Reminder tijdens</label><input type="number" id="edit-agenda-reminder"></div>
+            </div>
+            <label class="checkbox-container"><input type="checkbox" id="edit-agenda-groet"> Begroeting & tijd toevoegen</label>
+            <div class="modal-knoppen">
+                <button onclick="opslaanAgendaEnkel()">Wijziging opslaan</button>
+                <button onclick="opslaanAgendaEnBibliotheek()" class="btn-warning">Opslaan (Ook bijwerken in bibliotheek)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="bib-edit-modal">
+        <div class="modal-content">
+            <div class="modal-sluiten" onclick="sluitModals()">&times;</div>
+            <h2>Bibliotheek item bewerken</h2>
+            <input type="hidden" id="edit-bib-id"><label>Titel</label><input type="text" id="edit-bib-titel"><label>Spraak tekst</label><input type="text" id="edit-bib-spraak">
+            <div class="tijd-instellingen-blok">
+                <div><label>Waarschuw vooraf</label><input type="number" id="edit-bib-aankondiging"></div>
+                <div><label>Reminder tijdens</label><input type="number" id="edit-bib-reminder"></div>
+            </div>
+            <label class="checkbox-container"><input type="checkbox" id="edit-bib-groet"> Begroeting & tijd toevoegen</label>
+            <div class="modal-knoppen"><button onclick="opslaanBibliotheekAanpassing()">Aanpassing Opslaan</button></div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script> 
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+
+    <script>
+
+        const firebaseConfig = { apiKey: "AIzaSyC0vzjA3OxHDXMKErK1_KhsXFClv5c5IIU", authDomain: "structubuddy-4477e.firebaseapp.com", projectId: "structubuddy-4477e", storageBucket: "structubuddy-4477e.firebasestorage.app", messagingSenderId: "778957582596", appId: "1:778957582596:web:daf05bee2cd9bdc107e051" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth(); const db = firebase.firestore();
+
+        let appIsGeinitialiseerd = false; let calendar; let huidigeBewonerId = null;
+        let unsubPlanning = null; let unsubBibliotheek = null; let unsubInstAlgemeen = null; let unsubInstNood = null; let unsubVraag = null;
+        
+        // --- NIEUW: Variabelen voor de AI plaatjes ---
+        let aiPictoBase64_1 = null; 
+        let aiPictoBase64_2 = null;
+
+        auth.onAuthStateChanged(user => {
+            if (user) { document.getElementById('login-scherm').style.display = 'none'; document.getElementById('bewoners-scherm').style.display = 'flex'; laadBewoners(); } 
+            else { document.getElementById('login-scherm').style.display = 'flex'; document.getElementById('bewoners-scherm').style.display = 'none'; if(appIsGeinitialiseerd) window.location.reload(); }
+        });
+
+        function inloggen() { auth.signInWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-wachtwoord').value).catch(error => { document.getElementById('login-error').style.display = 'block'; }); }
+        function uitloggen() { auth.signOut(); }
+
+        function laadBewoners() {
+            const lijst = document.getElementById('bewoners-lijst');
+            db.collection("bewoners").orderBy("naam").onSnapshot(snapshot => {
+                lijst.innerHTML = `<div class="bewoner-kaart voeg-bewoner-toe" onclick="nieuweBewoner()"><div class="bewoner-icoon">➕</div><h3 style="margin:0; color:#3b82f6; font-size:1rem;">Nieuwe bewoner</h3></div>`;
+                snapshot.forEach(doc => { lijst.innerHTML += `<div class="bewoner-kaart" onclick="selecteerBewoner('${doc.id}', '${doc.data().naam}')"><div class="bewoner-icoon">👤</div><h3 style="margin:0; color:#1e293b;">${doc.data().naam}</h3></div>`; });
+            });
+        }
+
+        function nieuweBewoner() { const naam = prompt("Roepnaam nieuwe bewoner?"); if(naam) db.collection("bewoners").add({ naam: naam.trim(), aangemaaktOp: firebase.firestore.FieldValue.serverTimestamp() }); }
+        function selecteerBewoner(id, naam) { huidigeBewonerId = id; document.getElementById('bewoners-scherm').style.display = 'none'; document.querySelector('.logo').innerHTML = `Structubuddy Beheer <span style="font-size: 0.9rem; background: #eff6ff; padding: 4px 10px; border-radius: 20px; margin-left: 10px; color: #3b82f6; border: 1px solid #bfdbfe;">👤 ${naam}</span>`; if (!appIsGeinitialiseerd) { initAppUI(); appIsGeinitialiseerd = true; } startDataOphalen(); }
+        
+        function terugNaarBewoners() { huidigeBewonerId = null; document.getElementById('bewoners-scherm').style.display = 'flex'; if(unsubPlanning) unsubPlanning(); if(unsubBibliotheek) unsubBibliotheek(); if(unsubInstAlgemeen) unsubInstAlgemeen(); if(unsubInstNood) unsubInstNood(); if(unsubVraag) unsubVraag(); if(calendar) calendar.getEvents().forEach(e => e.remove()); document.getElementById('agenda-bibliotheek-lijst').innerHTML = ''; document.getElementById('bibliotheek-grid').innerHTML = ''; }
+
+        function openTab(tabId) { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active')); document.getElementById(tabId).classList.add('active'); const btn = document.querySelector(`button[onclick="openTab('${tabId}')"]`); if(btn) btn.classList.add('active'); if(tabId === 'tab-agenda' && calendar) setTimeout(() => calendar.render(), 100); }
+        function sluitModals() { document.getElementById('agenda-edit-modal').style.display = 'none'; document.getElementById('bib-edit-modal').style.display = 'none'; }
+
+        function openAgendaBewerkModal(event) { const props = event.extendedProps; document.getElementById('edit-agenda-id').value = event.id; document.getElementById('edit-agenda-picto').value = props.picto; document.getElementById('edit-agenda-titel').value = event.title; document.getElementById('edit-agenda-spraak').value = props.spraak || ''; document.getElementById('edit-agenda-aankondiging').value = props.aankondigingMinuten || 0; document.getElementById('edit-agenda-reminder').value = props.reminderMinuten || 0; document.getElementById('edit-agenda-groet').checked = props.groet || false; document.getElementById('hidden-start-iso').value = event.start.toISOString(); document.getElementById('hidden-end-iso').value = (event.end || new Date(event.start.getTime() + 60*60000)).toISOString(); document.getElementById('agenda-edit-modal').style.display = 'flex'; }
+        
+        async function verwerkAgendaOpslaan(updateBib) { if(!huidigeBewonerId) return; const id = document.getElementById('edit-agenda-id').value; let nieuweData = { title: document.getElementById('edit-agenda-titel').value, spraak: document.getElementById('edit-agenda-spraak').value, aankondigingMinuten: parseInt(document.getElementById('edit-agenda-aankondiging').value) || 0, reminderMinuten: parseInt(document.getElementById('edit-agenda-reminder').value) || 0, groet: document.getElementById('edit-agenda-groet').checked, start: document.getElementById('hidden-start-iso').value, end: document.getElementById('hidden-end-iso').value }; await db.collection("bewoners").doc(huidigeBewonerId).collection("planning").doc(id).update(nieuweData); if (updateBib) { const snap = await db.collection("bewoners").doc(huidigeBewonerId).collection("bibliotheek").where("picto", "==", document.getElementById('edit-agenda-picto').value).get(); snap.forEach(doc => db.collection("bewoners").doc(huidigeBewonerId).collection("bibliotheek").doc(doc.id).update({ titel: nieuweData.title, spraak: nieuweData.spraak, aankondigingMinuten: nieuweData.aankondigingMinuten, reminderMinuten: nieuweData.reminderMinuten, groet: nieuweData.groet })); } sluitModals(); }
+        
+        function opslaanAgendaEnkel() { verwerkAgendaOpslaan(false); } function opslaanAgendaEnBibliotheek() { verwerkAgendaOpslaan(true); }
+        window.openBibliotheekBewerkModal = function(id, title, spraak, aank, rem, groet) { document.getElementById('edit-bib-id').value = id; document.getElementById('edit-bib-titel').value = title; document.getElementById('edit-bib-spraak').value = spraak || ''; document.getElementById('edit-bib-aankondiging').value = aank || 0; document.getElementById('edit-bib-reminder').value = rem || 0; document.getElementById('edit-bib-groet').checked = groet === 'true' || groet === true; document.getElementById('bib-edit-modal').style.display = 'flex'; };
+        function opslaanBibliotheekAanpassing() { if(!huidigeBewonerId) return; db.collection("bewoners").doc(huidigeBewonerId).collection("bibliotheek").doc(document.getElementById('edit-bib-id').value).update({ titel: document.getElementById('edit-bib-titel').value, spraak: document.getElementById('edit-bib-spraak').value, aankondigingMinuten: parseInt(document.getElementById('edit-bib-aankondiging').value) || 0, reminderMinuten: parseInt(document.getElementById('edit-bib-reminder').value) || 0, groet: document.getElementById('edit-bib-groet').checked }); sluitModals(); }
+
+        function updateDashboardWidget(alleActiviteiten) {
+            const nu = new Date(); let huidigeActiviteit = null; let berekendeActiviteiten = [];
+            alleActiviteiten.forEach(act => { if (act.start && act.end) { berekendeActiviteiten.push({ ...act, start: new Date(act.start), end: new Date(act.end) }); } });
+            for (let i = 0; i < berekendeActiviteiten.length; i++) { if (berekendeActiviteiten[i].start <= nu && berekendeActiviteiten[i].end > nu) { huidigeActiviteit = berekendeActiviteiten[i]; break; } }
+            if (huidigeActiviteit) { document.getElementById('dash-picto').src = huidigeActiviteit.picto; document.getElementById('dash-titel').innerText = huidigeActiviteit.title; document.getElementById('dash-tijd').innerText = `Nog ${Math.ceil((huidigeActiviteit.end - nu) / 60000)} minuten bezig...`; } 
+            else { document.getElementById('dash-picto').src = "https://cdn-icons-png.flaticon.com/512/3094/3094838.png"; document.getElementById('dash-titel').innerText = "Vrije Tijd / Geen activiteit"; document.getElementById('dash-tijd').innerText = "Wachten op volgende item..."; }
+        }
+
+        function converteerNaarTekstData(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader(); reader.readAsDataURL(file);
+                reader.onload = event => { const img = new Image(); img.src = event.target.result; img.onload = () => { const canvas = document.createElement('canvas'); const MAX = 200; let w = img.width, h = img.height; if (w > h && w > MAX) { h *= MAX / w; w = MAX; } else if (h > MAX) { w *= MAX / h; h = MAX; } canvas.width = w; canvas.height = h; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, w, h); resolve(canvas.toDataURL('image/jpeg', 0.8)); }; }; reader.onerror = error => reject(error);
+            });
+        }
+
+        function stuurVraag() {
+            if(!huidigeBewonerId) return; const vraag = document.getElementById('vraag-input').value; if(!vraag) return;
+            db.collection("bewoners").doc(huidigeBewonerId).collection("instellingen").doc("actieve_vraag").set({ vraag: vraag, antwoord: null, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
+            document.getElementById('vraag-input').value = '';
+        }
+
+        // --- NIEUW: DIRECT ZOEKEN IN DE OFFICIËLE ZORG DATABASE (ARASAAC) ---
+        async function genereerAIPicto(nummer, event) {
+            const titelInput = document.getElementById(nummer === 1 ? 'nieuw-titel' : 'nieuw-titel2');
+            const titel = titelInput.value.trim().toLowerCase();
+            
+            if(!titel) { 
+                alert("Vul eerst een woord in (bijv. 'eten' of 'douchen') om een picto te zoeken!"); 
+                return; 
+            }
+            
+            const btn = event.target;
+            btn.innerText = "🔍 Zoeken...";
+            btn.disabled = true;
+            
+            try {
+                let data = [];
+                // 1. Zoek eerst op de exacte zin (bijv. "Tanden poetsen")
+                let response = await fetch(`https://api.arasaac.org/api/pictograms/nl/search/${encodeURIComponent(titel)}`);
+                if (response.ok) { data = await response.json(); }
+                
+                // 2. Als hij de hele zin niet kent, zoek dan op het belangrijkste 1e woord (bijv. "Tanden")
+                if ((!data || data.length === 0) && titel.includes(' ')) {
+                    const eersteWoord = titel.split(' ')[0];
+                    response = await fetch(`https://api.arasaac.org/api/pictograms/nl/search/${encodeURIComponent(eersteWoord)}`);
+                    if (response.ok) { data = await response.json(); }
+                }
+                
+                // Controleer of we iets bruikbaars hebben gevonden
+                if (data && data.length > 0) {
+                    // Pak het ID van het eerste (en beste) zoekresultaat
+                    const pictoId = data[0]._id;
+                    // Arasaac gebruikt een vaste link voor hun plaatjes (resolutie 300px)
+                    const pictoUrl = `https://static.arasaac.org/pictograms/${pictoId}/${pictoId}_300.png`;
+                    
+                    if(nummer === 1) { aiPictoBase64_1 = pictoUrl; } else { aiPictoBase64_2 = pictoUrl; }
+                    
+                    document.getElementById(`preview-img-${nummer}`).src = pictoUrl;
+                    document.getElementById(`ai-preview-${nummer}`).style.display = 'block';
+                    document.getElementById(`ai-preview-${nummer}`).querySelector('span').innerText = "Gevonden Pictogram:";
+                } else {
+                    alert(`Geen officieel pictogram gevonden voor '${titel}'. Probeer een simpeler woord in te typen (bijv. 'auto' in plaats van 'in de auto stappen').`);
+                }
+                
+            } catch(e) {
+                alert("Er ging iets mis bij het zoeken in de database.");
+                console.error(e);
+            } finally {
+                btn.innerText = "🔍 Zoek Picto";
+                btn.disabled = false;
+            }
+        }
+// --- VOORBEELD STEM LATEN HOREN ---
+        function testStem() {
+            const index = parseInt(document.getElementById('stem-keuze').value);
+            // Haal de beschikbare Nederlandse stemmen op
+            const stemmen = window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('nl'));
+            
+            // Als de lijst leeg is (browser moet ze soms nog laden), probeer het na een halve seconde
+            if (stemmen.length === 0) {
+                setTimeout(testStem, 500);
+                return;
+            }
+
+            const gekozenStem = stemmen[index] || stemmen[0];
+            const voorbeeld = new SpeechSynthesisUtterance("Dit is een voorbeeld van deze stem.");
+            voorbeeld.voice = gekozenStem;
+            
+            // Stop huidige spraak eerst
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(voorbeeld);
+        }
+
+        function initAppUI() {
+            document.getElementById('direct-btn').addEventListener('click', () => {
+                if(!huidigeBewonerId) return; const tekst = document.getElementById('direct-tekst').value; if(!tekst) return;
+                db.collection("bewoners").doc(huidigeBewonerId).collection("instellingen").doc("directe_spraak").set({ tekst: tekst, timestamp: firebase.firestore.FieldValue.serverTimestamp() }).then(() => { const btn = document.getElementById('direct-btn'); document.getElementById('direct-tekst').value = ''; btn.innerText = "Verzonden!"; setTimeout(() => btn.innerText = "Nu uitspreken", 2000); });
+            });
+
+            document.getElementById('save-algemeen-btn').addEventListener('click', () => { 
+                if(!huidigeBewonerId) return; 
+                db.collection("bewoners").doc(huidigeBewonerId).collection("instellingen").doc("algemeen").set({ 
+                    clientNaam: document.getElementById('client-naam').value,
+                    stemKeuze: parseInt(document.getElementById('stem-keuze').value) || 0
+                }, { merge: true }).then(() => alert("Instellingen opgeslagen!")); 
+            });
+            document.getElementById('noodknop-toggle').addEventListener('change', (e) => { if(!huidigeBewonerId) return; db.collection("bewoners").doc(huidigeBewonerId).collection("instellingen").doc("noodknop").set({ actief: e.target.checked }); });
+
+            // --- DE VERNIEUWDE OPSLAAN KNOP (MET AI ONDERSTEUNING) ---
+            document.getElementById('voeg-toe-btn').addEventListener('click', async () => {
+                if(!huidigeBewonerId) return;
+                const titel = document.getElementById('nieuw-titel').value; const spraak = document.getElementById('nieuw-spraak').value; const groet = document.getElementById('nieuw-groet').checked; const aankondiging = parseInt(document.getElementById('nieuw-aankondiging').value) || 0; const reminder = parseInt(document.getElementById('nieuw-reminder').value) || 0; const btn = document.getElementById('voeg-toe-btn');
+                const bestand = document.getElementById('eigen-bestand-upload').files[0];
+                const isKeuze = document.getElementById('nieuw-is-keuze').checked; const titel2 = document.getElementById('nieuw-titel2').value; const spraak2 = document.getElementById('nieuw-spraak2').value; 
+                const bestand2 = document.getElementById('eigen-bestand-upload2').files[0];
+                
+                // Bepaal picto 1 (Handmatig bestand heeft voorrang op de AI)
+                let pictoUrl = aiPictoBase64_1;
+                if (bestand) { pictoUrl = await converteerNaarTekstData(bestand); }
+                
+                // Bepaal picto 2
+                let pictoUrl2 = aiPictoBase64_2;
+                if (bestand2) { pictoUrl2 = await converteerNaarTekstData(bestand2); }
+                
+                if(!titel || !pictoUrl) { alert("Vul een titel in en kies of genereer een picto voor optie 1."); return; }
+                if(isKeuze && (!titel2 || !pictoUrl2)) { alert("Vul ook de titel in en kies of genereer een picto voor optie 2!"); return; }
+                
+                btn.innerText = "Bezig..."; btn.disabled = true;
+                try {
+                    await db.collection("bewoners").doc(huidigeBewonerId).collection("bibliotheek").add({ 
+                        titel: titel, picto: pictoUrl, spraak: spraak, groet: groet, aankondigingMinuten: aankondiging, reminderMinuten: reminder,
+                        isKeuze: isKeuze, titel2: titel2 || null, picto2: pictoUrl2 || null, spraak2: spraak2 || null, 
+                        aangemaaktOp: firebase.firestore.FieldValue.serverTimestamp() 
+                    });
+                    
+                    document.getElementById('nieuw-titel').value = ''; document.getElementById('eigen-bestand-upload').value = ''; document.getElementById('nieuw-spraak').value = ''; document.getElementById('nieuw-groet').checked = false; document.getElementById('nieuw-aankondiging').value = 0; document.getElementById('nieuw-reminder').value = 0;
+                    document.getElementById('nieuw-is-keuze').checked = false; document.getElementById('keuze2-blok').style.display = 'none'; document.getElementById('nieuw-titel2').value = ''; document.getElementById('eigen-bestand-upload2').value = ''; document.getElementById('nieuw-spraak2').value = '';
+                    document.getElementById('ai-preview-1').style.display = 'none'; document.getElementById('ai-preview-2').style.display = 'none';
+                    aiPictoBase64_1 = null; aiPictoBase64_2 = null;
+                } catch (error) { alert("Fout bij verwerken."); } finally { btn.innerText = "Opslaan in Bibliotheek"; btn.disabled = false; }
+            });
+
+            window.verwijderUitBibliotheek = function(docId, titel) { if(!huidigeBewonerId) return; if(confirm(`Wil je '${titel}' verwijderen?`)) { db.collection("bewoners").doc(huidigeBewonerId).collection("bibliotheek").doc(docId).delete(); } };
+            new FullCalendar.Draggable(document.getElementById('agenda-bibliotheek-lijst'), { itemSelector: '.tegel', eventData: function(eventEl) { return JSON.parse(eventEl.getAttribute('data-event')); } });
+
+            window.bewerkDirect = function(e, id) { e.preventDefault(); e.stopPropagation(); const evt = calendar.getEventById(id); if(evt) openAgendaBewerkModal(evt); };
+            window.verwijderDirect = function(e, id) { e.preventDefault(); e.stopPropagation(); const evt = calendar.getEventById(id); if(evt && confirm(`Wil je '${evt.title}' verwijderen?`) && huidigeBewonerId) { db.collection("bewoners").doc(huidigeBewonerId).collection("planning").doc(id).delete(); } };
+
+            calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+                height: '100%', initialView: 'timeGridWeek', locale: 'nl', slotMinTime: '06:00:00', slotMaxTime: '24:00:00', allDaySlot: false,
+                headerToolbar: { left: 'prev,next today', center: 'title', right: 'timeGridWeek,timeGridDay' }, editable: true, droppable: true, eventColor: '#4a90e2',
+                eventContent: function(arg) { 
+                    const props = arg.event.extendedProps;
+                    let titelWeergave = arg.event.title;
+                    let pictoWeergave = `<img src="${props.picto}" style="width:30px; height:30px; border-radius:4px; margin-bottom:4px; background:white; padding:2px;">`;
+                    
+                    if (props.isKeuze) {
+                        titelWeergave = `${arg.event.title} of ${props.titel2}`;
+                        pictoWeergave = `<div style="display:flex; justify-content:center; gap:4px; margin-bottom:4px;">
+                                            <img src="${props.picto}" style="width:24px; height:24px; border-radius:4px; background:white; padding:2px;">
+                                            <img src="${props.picto2}" style="width:24px; height:24px; border-radius:4px; background:white; padding:2px;">
+                                         </div>`;
+                    }
+                    
+                    return { html: `
+                        <div class="event-content-wrapper">
+                            <div class="actie-icoon bewerk-icoon" onclick="window.bewerkDirect(event, '${arg.event.id}')">&#9998;</div>
+                            <div class="actie-icoon verwijder-icoon" onclick="window.verwijderDirect(event, '${arg.event.id}')">&#10006;</div>
+                            ${pictoWeergave}
+                            <div style="font-weight:bold; font-size:0.8rem; line-height:1.2;">${titelWeergave}</div>
+                        </div>` 
+                    }; 
+                },
+                eventReceive: function(info) { 
+                    if(!huidigeBewonerId) return; const props = info.event.extendedProps;
+                    db.collection("bewoners").doc(huidigeBewonerId).collection("planning").add({ 
+                        title: info.event.title, start: info.event.startStr, end: info.event.endStr || new Date(info.event.start.getTime() + 60*60000).toISOString(), 
+                        picto: props.picto, spraak: props.spraak, groet: props.groet, aankondigingMinuten: props.aankondigingMinuten || 0, reminderMinuten: props.reminderMinuten || 0, isHerhalend: false,
+                        isKeuze: props.isKeuze || false, titel2: props.titel2 || null, picto2: props.picto2 || null, spraak2: props.spraak2 || null, gekozenKeuze: null
+                    }).then(docRef => info.event.setProp('id', docRef.id)); 
+                },
+                eventDrop: function(info) { if(huidigeBewonerId) db.collection("bewoners").doc(huidigeBewonerId).collection("planning").doc(info.event.id).update({ start: info.event.startStr, end: info.event.endStr }); },
+                eventResize: function(info) { if(huidigeBewonerId) db.collection("bewoners").doc(huidigeBewonerId).collection("planning").doc(info.event.id).update({ start: info.event.startStr, end: info.event.endStr }); }
+            });
+            calendar.render(); setInterval(() => updateDashboardWidget(calendar.getEvents().map(e => ({...e.extendedProps, start: e.startStr, end: e.endStr}))), 60000);
+        }
+
+        function startDataOphalen() {
+            if(!huidigeBewonerId) return; const bewonerDoc = db.collection("bewoners").doc(huidigeBewonerId);
+            if(unsubPlanning) unsubPlanning(); if(unsubBibliotheek) unsubBibliotheek(); if(unsubInstAlgemeen) unsubInstAlgemeen(); if(unsubInstNood) unsubInstNood(); if(unsubVraag) unsubVraag();
+
+            unsubInstAlgemeen = bewonerDoc.collection("instellingen").doc("algemeen").onSnapshot(doc => { 
+                if(doc.exists) {
+                    document.getElementById('client-naam').value = doc.data().clientNaam || ""; 
+                    document.getElementById('stem-keuze').value = doc.data().stemKeuze !== undefined ? doc.data().stemKeuze : 0;
+                } else {
+                    document.getElementById('client-naam').value = "";
+                    document.getElementById('stem-keuze').value = "0";
+                }
+            });
+            unsubInstNood = bewonerDoc.collection("instellingen").doc("noodknop").onSnapshot(doc => { document.getElementById('noodknop-toggle').checked = doc.exists ? (doc.data().actief || false) : false; });
+            
+            unsubVraag = bewonerDoc.collection("instellingen").doc("actieve_vraag").onSnapshot(doc => { 
+                const statusDiv = document.getElementById('antwoord-status');
+                if (doc.exists) { const data = doc.data();
+                    if (data.vraag && !data.antwoord) { statusDiv.innerHTML = `⏳ Wachten op antwoord: <br><span style="color: #3b82f6;">"${data.vraag}"</span>`; } 
+                    else if (data.vraag && data.antwoord) { const kleur = data.antwoord === 'JA' ? '#10b981' : '#ef4444'; statusDiv.innerHTML = `✅ Antwoord op "${data.vraag}": <br><span style="color: ${kleur}; font-size: 1.4rem;">${data.antwoord}</span>`; }
+                } else { statusDiv.innerHTML = "Geen actieve vraag."; }
+            });
+
+            unsubBibliotheek = bewonerDoc.collection("bibliotheek").orderBy("titel").onSnapshot((snapshot) => {
+                const agendaLijst = document.getElementById('agenda-bibliotheek-lijst'); const bibliotheekGrid = document.getElementById('bibliotheek-grid');
+                agendaLijst.innerHTML = ''; bibliotheekGrid.innerHTML = '';
+                if(snapshot.empty) { bibliotheekGrid.innerHTML = '<div style="grid-column: 1/-1; color: #94a3b8; text-align: center;">Nog geen picto\'s aangemaakt...</div>'; }
+                snapshot.forEach((doc) => {
+                    const data = doc.data(); 
+                    const eventDataStr = JSON.stringify({ 
+                        title: data.titel, 
+                        extendedProps: { 
+                            picto: data.picto, spraak: data.spraak, groet: data.groet, aankondigingMinuten: data.aankondigingMinuten || 0, reminderMinuten: data.reminderMinuten || 0,
+                            isKeuze: data.isKeuze || false, titel2: data.titel2 || null, picto2: data.picto2 || null, spraak2: data.spraak2 || null
+                        } 
+                    });
+                    let weergaveTitel = data.titel;
+                    let tegelPicto = `<img src="${data.picto}">`;
+                    let kaartPicto = `<img src="${data.picto}">`;
+                    
+                    // Als het een keuze is, splitsen we de titel en tonen we twee kleine picto's
+                    if (data.isKeuze) {
+                        weergaveTitel = `${data.titel} / ${data.titel2}`;
+                        tegelPicto = `<div style="display:flex; gap:2px; margin-right:12px;"><img src="${data.picto}" style="margin:0; width:25px; height:25px;"><img src="${data.picto2}" style="margin:0; width:25px; height:25px;"></div>`;
+                        kaartPicto = `<div style="display:flex; justify-content:center; gap:5px; margin-bottom:12px;"><img src="${data.picto}" style="margin:0; width:45px; height:45px;"><img src="${data.picto2}" style="margin:0; width:45px; height:45px;"></div>`;
+                    }
+                    
+                    const tegel = document.createElement('div'); tegel.className = 'tegel fc-event'; tegel.setAttribute('data-event', eventDataStr);
+                    tegel.innerHTML = `${tegelPicto}<span>${weergaveTitel}</span>`; agendaLijst.appendChild(tegel);
+
+                    const kaart = document.createElement('div'); kaart.className = 'picto-kaart';
+                    kaart.innerHTML = `<div class="bewerk-picto" onclick="openBibliotheekBewerkModal('${doc.id}', '${data.titel}', '${data.spraak}', ${data.aankondigingMinuten}, ${data.reminderMinuten}, ${data.groet})" title="Bewerken">&#9998;</div><div class="verwijder-picto" onclick="verwijderUitBibliotheek('${doc.id}', '${data.titel}')" title="Verwijderen">&#10006;</div>${kaartPicto}<span>${weergaveTitel}</span>`;
+                    bibliotheekGrid.appendChild(kaart);
+                });
+            });
+window.onload = () => {
+    if (Notification.permission !== "granted") {
+        Notification.requestPermission();
+    }
+};
+
+unsubPlanning = bewonerDoc.collection("planning").onSnapshot(snapshot => {
+    calendar.getEvents().forEach(e => e.remove());
+    snapshot.docChanges().forEach(change => {
+        // Alleen melding geven als er een keuze is gemaakt (en niet bij het eerste laden)
+        if (change.type === "modified" && change.doc.data().gekozenKeuze) {
+            const data = change.doc.data();
+            new Notification("Keuze gemaakt!", { 
+                body: `${data.title}: De bewoner heeft gekozen.` 
+            });
+            // Optioneel: speel een geluidje
+            new Audio('https://actions.google.com/sounds/v1/notifications/beep_short.ogg').play();
+        }
+    });
+                calendar.getEvents().forEach(e => e.remove()); let roosterArray = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data(); roosterArray.push({ id: doc.id, ...data });
+                    let eventObj = {
+                        id: doc.id, title: data.title, start: data.start, end: data.end,
+                        extendedProps: { 
+                            picto: data.picto, spraak: data.spraak, groet: data.groet, aankondigingMinuten: data.aankondigingMinuten || 0, reminderMinuten: data.reminderMinuten || 0, isHerhalend: false,
+                            isKeuze: data.isKeuze || false, titel2: data.titel2 || null, picto2: data.picto2 || null, spraak2: data.spraak2 || null, gekozenKeuze: data.gekozenKeuze || null
+                        }
+                    }; calendar.addEvent(eventObj);
+                });
+                updateDashboardWidget(roosterArray);
+            });
+        }
+    </script>
+</body>
+</html>
